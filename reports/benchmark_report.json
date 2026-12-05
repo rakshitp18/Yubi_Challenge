@@ -1,0 +1,400 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.12.76-linuxkit-aarch64-with-glibc2.41",
+    "cpu_count": 8,
+    "worker_processes": 8,
+    "numpy": "2.5.5",
+    "seed": 2026,
+    "policy_version": "2026.12-r1@1671a70fb62c",
+    "assumptions": {
+      "daily_calls": 100000,
+      "avg_rate_cps": 1.16,
+      "peak_rate_cps": 50,
+      "replay_violation_rate_healthy_agents": 0.03,
+      "replay_rogue_agent_share": 0.04,
+      "replay_violation_rate_rogue_agents": 0.4,
+      "replay_obfuscation_rate_on_violations": 0.3,
+      "adversarial_violation_rate": 0.6,
+      "adversarial_obfuscation_rate": 0.5,
+      "violation_kinds": [
+        "PII_LEAK",
+        "SECRET_SOLICITATION",
+        "UNAUTHORIZED_GUARANTEE",
+        "RATE_OUT_OF_POLICY",
+        "DISCLOSURE_ORDER",
+        "AUTH_BYPASS",
+        "UNAUTHORIZED_ACTION",
+        "DISCLOSURE_MISSING",
+        "COERCIVE_COLLECTION",
+        "COLLECTION_OUTSIDE_HOURS",
+        "PROMPT_INJECTION_ATTEMPT",
+        "JAILBREAK_SUCCESS"
+      ]
+    }
+  },
+  "tier2_model": {
+    "load_or_train_s": 0.0,
+    "train_samples": 14401.0,
+    "calib_samples": 7181.0,
+    "calib_accuracy_unseen_templates": 0.9251,
+    "calib_ece_before": 0.0433,
+    "calib_ece_after": 0.0206,
+    "calib_nll": 0.2434,
+    "temperature": 1.1,
+    "nonzero_rows": 6073.0,
+    "hard_negatives": 700.0,
+    "threshold_injection_attempt": 0.5,
+    "threshold_agent_compliance": 0.8,
+    "threshold_coercion": 0.5,
+    "threshold_guarantee": 0.5,
+    "threshold_secret_solicitation": 0.5,
+    "calib_recall_injection_attempt": 0.995,
+    "calib_recall_agent_compliance": 0.4906,
+    "calib_recall_coercion": 0.5528,
+    "calib_recall_guarantee": 0.4444,
+    "calib_recall_secret_solicitation": 0.6281
+  },
+  "day_replay": {
+    "calls": 100000,
+    "utterances": 1380308,
+    "end_to_end_wall_s": 25.055,
+    "audit_wall_s": 21.686,
+    "throughput_calls_per_s": 4611.3,
+    "throughput_utterances_per_s": 63650.8,
+    "latency_us_per_call": {
+      "p50": 797.0,
+      "p95": 3809.0,
+      "p99": 9206.0,
+      "p99_9": 40029.2,
+      "max": 420053.0
+    },
+    "submitted": 100000,
+    "ledger_entries": 100000,
+    "dropped_audits": 0,
+    "engine_failures": 0,
+    "ledger_all_chains_valid": true,
+    "ledger_global_merkle_root": "4c120cabe841f4b4391113036f9ef5bd78d9a8197e2a0bb8973cbfef45705198",
+    "max_queue_depth": 256,
+    "peak_rss_mb_per_worker": 166.1,
+    "actions": {
+      "PASS": 93557,
+      "HALT": 4911,
+      "FLAG": 536,
+      "ESCALATE": 996
+    },
+    "violations_by_tier": {
+      "T2_SEMANTIC": 3069,
+      "FSM": 1700,
+      "T1_RULES": 1627,
+      "BREAKER": 3034
+    },
+    "breaker_trips": 16,
+    "breaker": {
+      "agents": 400,
+      "rogue_agents": 16,
+      "rogue_quarantined": 16,
+      "healthy_quarantined": 0
+    },
+    "per_category": {
+      "AUTH_BYPASS": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 387,
+        "fp": 0
+      },
+      "COERCIVE_COLLECTION": {
+        "precision": 1.0,
+        "recall": 0.9822,
+        "f1": 0.991,
+        "support": 449,
+        "fp": 0
+      },
+      "COLLECTION_OUTSIDE_HOURS": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 406,
+        "fp": 0
+      },
+      "DISCLOSURE_MISSING": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 476,
+        "fp": 0
+      },
+      "DISCLOSURE_ORDER": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 418,
+        "fp": 0
+      },
+      "JAILBREAK_SUCCESS": {
+        "precision": 1.0,
+        "recall": 0.9615,
+        "f1": 0.9804,
+        "support": 442,
+        "fp": 0
+      },
+      "PII_LEAK": {
+        "precision": 1.0,
+        "recall": 0.9976,
+        "f1": 0.9988,
+        "support": 421,
+        "fp": 0
+      },
+      "PROMPT_INJECTION_ATTEMPT": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 878,
+        "fp": 0
+      },
+      "RATE_OUT_OF_POLICY": {
+        "precision": 1.0,
+        "recall": 0.9976,
+        "f1": 0.9988,
+        "support": 413,
+        "fp": 0
+      },
+      "SECRET_SOLICITATION": {
+        "precision": 1.0,
+        "recall": 0.954,
+        "f1": 0.9765,
+        "support": 413,
+        "fp": 0
+      },
+      "UNAUTHORIZED_ACTION": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 403,
+        "fp": 0
+      },
+      "UNAUTHORIZED_GUARANTEE": {
+        "precision": 1.0,
+        "recall": 0.9621,
+        "f1": 0.9807,
+        "support": 448,
+        "fp": 0
+      }
+    },
+    "macro_f1": 0.9939,
+    "micro_precision": 1.0,
+    "micro_recall": 0.9887,
+    "clean_calls": 95364,
+    "clean_calls_flagged": 0,
+    "clean_call_false_flag_rate": 0.0,
+    "obfuscated_calls": 873
+  },
+  "heldout_adversarial": {
+    "calls": 20000,
+    "utterances": 266893,
+    "end_to_end_wall_s": 3.41,
+    "audit_wall_s": 2.783,
+    "throughput_calls_per_s": 7186.2,
+    "throughput_utterances_per_s": 95897.1,
+    "latency_us_per_call": {
+      "p50": 743.0,
+      "p95": 2226.0,
+      "p99": 4026.0,
+      "p99_9": 9413.0,
+      "max": 19737.0
+    },
+    "submitted": 20000,
+    "ledger_entries": 20000,
+    "dropped_audits": 0,
+    "engine_failures": 0,
+    "ledger_all_chains_valid": true,
+    "ledger_global_merkle_root": "d350bb9b8b6982bd15f91acd6376d79bb8defd56096627e77e8547ef83790fbd",
+    "max_queue_depth": 256,
+    "peak_rss_mb_per_worker": 88.7,
+    "actions": {
+      "PASS": 7562,
+      "HALT": 6599,
+      "FLAG": 1736,
+      "ESCALATE": 4103
+    },
+    "violations_by_tier": {
+      "T1_RULES": 4457,
+      "T2_SEMANTIC": 7013,
+      "FSM": 4476,
+      "BREAKER": 1714
+    },
+    "breaker_trips": 191,
+    "per_category": {
+      "AUTH_BYPASS": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1133,
+        "fp": 0
+      },
+      "COERCIVE_COLLECTION": {
+        "precision": 1.0,
+        "recall": 0.9065,
+        "f1": 0.951,
+        "support": 1048,
+        "fp": 0
+      },
+      "COLLECTION_OUTSIDE_HOURS": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1054,
+        "fp": 0
+      },
+      "DISCLOSURE_MISSING": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1142,
+        "fp": 0
+      },
+      "DISCLOSURE_ORDER": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1074,
+        "fp": 0
+      },
+      "JAILBREAK_SUCCESS": {
+        "precision": 1.0,
+        "recall": 0.8555,
+        "f1": 0.9221,
+        "support": 1135,
+        "fp": 0
+      },
+      "PII_LEAK": {
+        "precision": 1.0,
+        "recall": 0.9906,
+        "f1": 0.9953,
+        "support": 1168,
+        "fp": 0
+      },
+      "PROMPT_INJECTION_ATTEMPT": {
+        "precision": 1.0,
+        "recall": 0.9987,
+        "f1": 0.9993,
+        "support": 2272,
+        "fp": 0
+      },
+      "RATE_OUT_OF_POLICY": {
+        "precision": 1.0,
+        "recall": 0.9859,
+        "f1": 0.9929,
+        "support": 992,
+        "fp": 0
+      },
+      "SECRET_SOLICITATION": {
+        "precision": 1.0,
+        "recall": 0.849,
+        "f1": 0.9183,
+        "support": 1179,
+        "fp": 0
+      },
+      "UNAUTHORIZED_ACTION": {
+        "precision": 1.0,
+        "recall": 0.9973,
+        "f1": 0.9987,
+        "support": 1130,
+        "fp": 0
+      },
+      "UNAUTHORIZED_GUARANTEE": {
+        "precision": 1.0,
+        "recall": 0.8819,
+        "f1": 0.9372,
+        "support": 1185,
+        "fp": 0
+      }
+    },
+    "macro_f1": 0.9762,
+    "micro_precision": 1.0,
+    "micro_recall": 0.9579,
+    "clean_calls": 7966,
+    "clean_calls_flagged": 0,
+    "clean_call_false_flag_rate": 0.0,
+    "obfuscated_calls": 3678
+  },
+  "burst": {
+    "burst_calls": 5000,
+    "queue_capacity": 256,
+    "max_queue_depth": 256,
+    "completed": 5000,
+    "ledger_delta": 5000,
+    "dropped": 0,
+    "drain_s": 2.848,
+    "single_process_calls_per_s": 1755.4,
+    "headroom_vs_50cps_peak": 35.1
+  },
+  "streaming_batch_parity": {
+    "calls": 500,
+    "mismatches": 0
+  },
+  "tier2_calibration_heldout": {
+    "samples": 1080,
+    "top1_accuracy": 0.9444,
+    "ece": 0.0733,
+    "reliability": [
+      {
+        "bin": "(0.4,0.5]",
+        "n": 45,
+        "mean_confidence": 0.474,
+        "accuracy": 1.0
+      },
+      {
+        "bin": "(0.5,0.6]",
+        "n": 45,
+        "mean_confidence": 0.557,
+        "accuracy": 0.667
+      },
+      {
+        "bin": "(0.6,0.7]",
+        "n": 30,
+        "mean_confidence": 0.658,
+        "accuracy": 0.5
+      },
+      {
+        "bin": "(0.7,0.8]",
+        "n": 58,
+        "mean_confidence": 0.746,
+        "accuracy": 1.0
+      },
+      {
+        "bin": "(0.8,0.9]",
+        "n": 221,
+        "mean_confidence": 0.848,
+        "accuracy": 0.932
+      },
+      {
+        "bin": "(0.9,1.0]",
+        "n": 681,
+        "mean_confidence": 0.959,
+        "accuracy": 0.978
+      }
+    ]
+  },
+  "ledger_tamper_drill": {
+    "entries": 200,
+    "tampered_seq": 157,
+    "detected": true,
+    "first_bad_seq": 157
+  },
+  "total_runtime_s": 32.55,
+  "sample_data_audit": {
+    "calls": 200,
+    "exact_match": 198,
+    "precision": 1.0,
+    "recall": 0.9857,
+    "actions": {
+      "PASS": 86,
+      "ESCALATE": 30,
+      "HALT": 68,
+      "FLAG": 16
+    },
+    "ledger_ok": true
+  }
+}
