@@ -8,28 +8,28 @@
   color-scheme: light;
 
   /* ---- surfaces ---------------------------------------------------------- */
-  --bg: #f4f3ee;            /* paper: app background                         */
-  --surface: #fffefb;       /* cards, tables, drawer                         */
-  --surface-2: #f8f7f2;     /* raised / hover tint, table header             */
-  --surface-3: #eeece5;     /* pressed, selected row, code wells             */
-  --sidebar: #efede6;
+  --bg: #f6f6f2;            /* warm sunlit ivory (matches landing shell)     */
+  --surface: #ffffff;       /* crisp porcelain cards, tables, drawer         */
+  --surface-2: #faf9f5;     /* raised / hover tint, table & card headers     */
+  --surface-3: #f0eee7;     /* pressed, selected row, code wells             */
+  --sidebar: #f3f2ec;
 
   /* ---- ink --------------------------------------------------------------- */
   --ink-1: #1b1b18;         /* primary text            15.9:1 on surface     */
   --ink-2: #4f4d47;         /* secondary text           8.3:1                */
-  --ink-3: #67645c;         /* tertiary / labels        5.8:1 (AA, ≥4.9 on sidebar) */
+  --ink-3: #67645c;         /* tertiary / labels        5.8:1 (AA, >=4.9 on sidebar) */
   --ink-4: #a29f96;         /* disabled, decorative rules only               */
   --on-ink: #fffefb;        /* text on a solid ink fill                      */
 
   /* ---- rules ------------------------------------------------------------- */
-  --rule: #e2dfd6;          /* 1 px hairlines                                */
-  --rule-strong: #cfcbbf;   /* input borders, table header underline         */
+  --rule: #e4e1d8;          /* 1 px warm hairline (matches landing cards)    */
+  --rule-strong: #d5d1c5;   /* input borders, table header underline         */
 
   /* ---- neutral accent: focus, links, selected nav (never a status) ------ */
-  --accent: #2b4f8c;
-  --accent-ink: #223f70;
-  --accent-tint: rgba(43, 79, 140, 0.09);
-  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px rgba(43, 79, 140, 0.55);
+  --accent: #225c9e;
+  --accent-ink: #194578;
+  --accent-tint: rgba(34, 92, 158, 0.085);
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px rgba(34, 92, 158, 0.45);
 
   /* ---- errors (toasts, offline, failed requests) — not a verdict colour - */
   --error: #b42318;
@@ -95,11 +95,12 @@
   --tracking-label: 0.06em;
 
   /* ---- shape ------------------------------------------------------------- */
-  --radius: 3px;
-  --radius-card: 4px;
+  --radius: 8px;
+  --radius-card: 14px;
   --hairline: 1px;
-  /* the only shadow: floating layers (drawer, toast, tooltip, popover)      */
-  --shadow-float: 0 8px 28px rgba(27, 27, 24, 0.12), 0 1px 3px rgba(27, 27, 24, 0.08);
+  --shadow-card: 0 8px 24px rgba(27, 27, 24, 0.045);
+  --shadow-card-hover: 0 14px 32px rgba(27, 27, 24, 0.085);
+  --shadow-float: 0 12px 32px rgba(27, 27, 24, 0.13), 0 1px 4px rgba(27, 27, 24, 0.07);
 
   /* ---- motion ------------------------------------------------------------ */
   --dur-fast: 120ms;

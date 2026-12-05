@@ -1,4 +1,5 @@
-export type Route = "overview" | "calls" | "agents" | "live" | "inspect" | "ledger" | "policy" | "benchmark";
+export type ConsoleRoute = "overview" | "calls" | "agents" | "live" | "inspect" | "ledger" | "policy" | "benchmark";
+export type Route = "home" | ConsoleRoute;
 
 export interface RouteInfo {
   id: Route;
@@ -36,8 +37,9 @@ export const NAV: { group: string; items: RouteInfo[] }[] = [
 export const ROUTES: RouteInfo[] = NAV.flatMap((g) => g.items);
 
 export function readRoute(): Route {
-  const h = window.location.hash.replace(/^#\/?/, "").split(/[?/]/)[0] as Route;
-  return ROUTES.some((r) => r.id === h) ? h : "overview";
+  const h = window.location.hash.replace(/^#\/?/, "").split(/[?/]/)[0];
+  if (!h || h === "home" || h === "landing") return "home";
+  return ROUTES.some((r) => r.id === h) ? (h as Route) : "home";
 }
 
 export const go = (r: Route) => {

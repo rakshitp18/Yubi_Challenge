@@ -10,6 +10,7 @@ import { Agents } from "./pages/Agents";
 import { Benchmark } from "./pages/Benchmark";
 import { Calls } from "./pages/Calls";
 import { Inspector } from "./pages/Inspector";
+import { Landing } from "./pages/Landing";
 import { Ledger } from "./pages/Ledger";
 import { LiveCall } from "./pages/LiveCall";
 import { Overview } from "./pages/Overview";
@@ -31,16 +32,16 @@ export function App() {
     return () => window.removeEventListener("hashchange", on);
   }, []);
 
-  // Keys 1–8 switch pages, ignored while typing or with modifiers.
+  // Keys 1–8 switch console pages, ignored while typing, with modifiers, or on the landing page.
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      if (route === "home" || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
       const n = Number(e.key);
       if (Number.isInteger(n) && n >= 1 && n <= ROUTES.length) go(ROUTES[n - 1].id);
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
-  }, []);
+  }, [route]);
 
   useEffect(() => {
     const cur = ROUTES.find((r) => r.id === route);
@@ -49,6 +50,16 @@ export function App() {
 
   const openCall = useCallback((id: string) => setCallId(id), []);
   const closeCall = useCallback(() => setCallId(null), []);
+
+  if (route === "home") {
+    return (
+      <>
+        <Landing data={data} conn={conn} />
+        <ToastViewport />
+      </>
+    );
+  }
+
   const cur = ROUTES.find((r) => r.id === route) ?? ROUTES[0];
 
   const meta = (
