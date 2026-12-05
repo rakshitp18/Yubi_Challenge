@@ -1,6 +1,6 @@
-// Response and request shapes for the FastAPI service in src/main.py.
-// They mirror src/models/schemas.py and the payload builders in
-// src/ui/service.py. Fields the console never reads are left out on purpose.
+// Response and request shapes for the Spring Boot service.
+// They mirror the Java DTOs and payload builders in ConsoleService.
+// Fields the console never reads are left out on purpose.
 // The console never derives verdicts from these; it only displays them.
 
 export type ActionName = "PASS" | "FLAG" | "ESCALATE" | "HALT";
@@ -491,7 +491,9 @@ export interface BenchmarkAssumptions {
 
 export interface BenchmarkReport {
   environment: {
-    python: string;
+    java?: string;
+    spring_boot?: string;
+    python?: string;
     platform: string;
     cpu_count: number;
     worker_processes: number;

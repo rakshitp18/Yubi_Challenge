@@ -1,14 +1,14 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// The production build lands inside the Python package so FastAPI serves it
-// without Node at runtime: src/ui/dashboard.html + src/ui/assets/*.
+// The production build lands inside Spring Boot static resources so the server
+// runs without Node at runtime: src/main/resources/static/dashboard.html + assets/*.
 // `npm run dev` proxies the API to a local `make serve` on :8000.
 export default defineConfig({
   plugins: [react()],
   base: "/",
   build: {
-    outDir: "../src/ui",
+    outDir: "../src/main/resources/static",
     emptyOutDir: false,
     assetsDir: "assets",
     rollupOptions: { input: "dashboard.html" },

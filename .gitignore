@@ -1,10 +1,8 @@
-.venv/
-__pycache__/
-*.pyc
-.mypy_cache/
-.pytest_cache/
-.hypothesis/
+target/
 artifacts/
 reports/*.jsonl
 frontend/node_modules/
 *.tsbuildinfo
+.idea/
+*.iml
+*.log

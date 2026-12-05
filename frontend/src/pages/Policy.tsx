@@ -148,7 +148,7 @@ export function Policy() {
               ) : null}
             </div>
             <p className="t-12 ink-3">
-              Schema-checked with pydantic before it can go live. An invalid publish is refused and the last good policy stays live; every open call keeps the
+              Schema-checked before it can go live. An invalid publish is refused and the last good policy stays live; every open call keeps the
               policy it started with. Last reload error: {loaded.last_error ?? "none"}.
             </p>
           </div>

@@ -1,10 +1,7 @@
 .git
-.venv
-**/__pycache__
-**/*.pyc
-.mypy_cache
-.pytest_cache
-.hypothesis
+target
 artifacts
 reports
 frontend
+.idea
+*.iml

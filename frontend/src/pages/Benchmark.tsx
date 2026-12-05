@@ -43,8 +43,9 @@ export function Benchmark() {
             </span>
             {r && (
               <span className="t-12 ink-3">
-                {r.environment.platform.split("-with")[0]} · {r.environment.cpu_count} CPUs · Python {r.environment.python} · seed {r.environment.seed} · policy{" "}
-                <span className="mono">{r.environment.policy_version}</span>
+                {r.environment.platform.split("-with")[0]} · {r.environment.cpu_count} CPUs ·{" "}
+                {r.environment.java ? `Java ${r.environment.java} · Spring Boot ${r.environment.spring_boot ?? "3.3"}` : `Python ${r.environment.python ?? "3"}`} · seed{" "}
+                {r.environment.seed} · policy <span className="mono">{r.environment.policy_version}</span>
               </span>
             )}
           </div>

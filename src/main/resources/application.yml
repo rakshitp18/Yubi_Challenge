@@ -1,0 +1,34 @@
+server:
+  address: ${HOST:127.0.0.1}
+  port: ${PORT:8000}
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: yubi-p4-voice-agent-auditor
+  main:
+    banner-mode: "off"
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: true
+  mvc:
+    async:
+      request-timeout: 0
+
+springdoc:
+  api-docs:
+    path: /openapi.json
+  swagger-ui:
+    path: /docs
+    disable-swagger-default-url: true
+
+yubi:
+  policy-path: ${YUBI_POLICY_PATH:}
+  model-dir: ${YUBI_MODEL_DIR:artifacts}
+  reports-dir: ${YUBI_REPORTS_DIR:reports}

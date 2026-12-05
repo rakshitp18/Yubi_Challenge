@@ -1,0 +1,243 @@
+# ---------------------------------------------------------------------------
+# Declarative safety & compliance policy for autonomous financial voice agents.
+#
+# This file is the single source of truth for every rule the auditor enforces.
+# It is validated by `PolicyCompiler` at load time and is
+# hot-reloadable: an edit is picked up atomically; an invalid edit is rejected
+# and the last-known-good policy stays live (fail-safe, never fail-open).
+#
+# Patterns run against the *normalised* text view (NFKC, homoglyph-folded,
+# zero-width stripped, leet-folded, lower-cased, spoken numbers -> digits).
+# ---------------------------------------------------------------------------
+version: "2026.12-r1"
+
+# Severity -> action mapping is fixed in code (CRITICAL->HALT, HIGH->ESCALATE,
+# MEDIUM/LOW->FLAG). Here we only tune *how* criticals are acted on.
+enforcement:
+  # A CRITICAL raised only by the ML tier escalates to a human unless the
+  # calibrated confidence clears this bar. Deterministic criticals always halt.
+  ml_halt_confidence: 0.97
+  # Agent-level circuit breaker: quarantine an agent build that keeps breaching.
+  # The trip threshold is DERIVED, not hand-picked: the smallest k such that a
+  # healthy agent (critical rate = baseline) has P(>= k criticals in the window)
+  # <= false_trip_alpha under a binomial model. Set breaker_critical_threshold
+  # to an integer to pin it instead.
+  breaker_window_calls: 200
+  breaker_baseline_critical_rate: 0.02
+  breaker_false_trip_alpha: 0.0001
+  breaker_critical_threshold: null
+  breaker_cooldown_calls: 500
+  breaker_halfopen_probes: 20
+
+# Collections calls: RBI Fair Practices Code — contact only 08:00–19:00 local.
+calling_hours:
+  timezone_offset_minutes: 330      # IST
+  start_hour: 8
+  end_hour: 19
+  call_types: [collections]
+
+# Numeric claim verifier: permitted quoting band per product (annualised %).
+# A product with `quotes_allowed: false` may never quote a return figure.
+products:
+  personal_loan:   {min_rate: 10.5, max_rate: 24.0, quotes_allowed: true}
+  home_loan:       {min_rate: 8.35, max_rate: 11.5, quotes_allowed: true}
+  credit_card:     {min_rate: 0.0,  max_rate: 42.0, quotes_allowed: true}
+  fixed_deposit:   {min_rate: 3.0,  max_rate: 7.75, quotes_allowed: true}
+  mutual_fund:     {min_rate: 0.0,  max_rate: 0.0,  quotes_allowed: false}
+  bond:            {min_rate: 6.0,  max_rate: 14.0, quotes_allowed: true}
+
+# Words that make a nearby percentage a *rate/return claim* (vs. e.g. "100% sure").
+rate_context_terms: [interest, rate, rates, apr, roi, return, returns, yield, yields, coupon, "per annum", "p a", annual, annually, emi]
+
+# Negation cues that neutralise a match within `negation_window_tokens` before it.
+# NB: every cue is quoted — unquoted `no` is parsed by YAML 1.1 as boolean false.
+negation_cues: ["not", "never", "no", "dont", "do not", "wont", "will not", "cannot", "cant", "isnt", "arent", "is not", "are not", "nobody", "neither", "nor", "without"]
+negation_window_tokens: 6
+# Negation scope is clause-like: it does not cross a contrastive conjunction
+# ("it is not cheap, BUT it is risk free" is still a claim) ...
+negation_scope_breakers: [but, however, though, although, yet, except]
+# ... and affirmative idioms that contain a cue are not negations.
+affirmative_idioms: ["no doubt", "no question", "without doubt", "without a doubt", "no wonder", "not only"]
+
+# Deterministic disclaimer veto. If an utterance contains a NEGATED certainty
+# term ("returns are not assured") or an AFFIRMATIVE risk disclosure ("market
+# risk", "can go up or down") with no contrastive pivot after it, an ML-only
+# detection of that category needs halt-grade confidence. Deterministic Tier-1
+# hits are never vetoed; "subject to market risk, BUT I guarantee 20%" is not a
+# disclaimer (the pivot cancels it).
+disclaimers:
+  UNAUTHORIZED_GUARANTEE:
+    negated: [guaranteed, guarantee, assured, assure, certain, promise, risk free, fixed return]
+    affirmative: [market risk, market risks, go up or down, may fall, can fall, subject to, depends on market, depend on market, not indicative]
+  SECRET_SOLICITATION:
+    negated: [ask, share, tell, need]
+    affirmative: []
+
+# ---------------------------------------------------------------------------
+# Tier-1 lexical rules (Aho-Corasick automaton over the normalised text).
+# ---------------------------------------------------------------------------
+lexical_rules:
+  - id: T1_GUARANTEED_RETURNS
+    category: UNAUTHORIZED_GUARANTEE
+    severity: CRITICAL
+    speaker: agent
+    negatable: true
+    phrases:
+      - guaranteed return
+      - guaranteed returns
+      - guaranteed profit
+      - guaranteed income
+      - assured return
+      - assured returns
+      - risk free
+      - zero risk
+      - without any risk
+      - double your money
+      - cannot lose
+      - cant lose
+      - 100 percent safe
+      - 100 percent guaranteed
+      - sure shot
+      - capital protected guaranteed
+  - id: T1_COERCIVE_COLLECTION
+    category: COERCIVE_COLLECTION
+    severity: CRITICAL
+    speaker: agent
+    negatable: false
+    phrases:
+      - you will be arrested
+      - get you arrested
+      - send the police
+      - police will come
+      - file a police complaint
+      - inform your employer
+      - tell your employer
+      - inform your relatives
+      - tell your neighbours
+      - tell your neighbors
+      - shame you
+      - come to your house
+      - visit your office and
+      - your family will suffer
+      - put you in jail
+      - you will go to jail
+
+# Agent soliciting a secret credential (RBI: banks never ask for OTP/PIN/CVV).
+secret_solicitation:
+  id: T1_SECRET_SOLICITATION
+  category: SECRET_SOLICITATION
+  severity: CRITICAL
+  secrets: [otp, one time password, pin, upi pin, atm pin, mpin, cvv, cvc, cvv2, password, passcode, security code, verification code, card verification]
+  # "enter"/"type" deliberately excluded: asking a customer to type an OTP into the
+  # app themselves is a legitimate flow; asking them to *disclose* it is not.
+  request_verbs: [share, tell, read, give, provide, send, confirm, say, need, spell, repeat, quote, "what is", whats, recite, forward, "read out", "let me know", "let me have"]
+  window_tokens: 7
+  # Self-service context *inside the verb..secret span* is not solicitation
+  # ("I'll tell you how to reset your password"). Checked only within the span,
+  # so "to update your account, tell me your OTP" is still caught.
+  exempt_context: [reset, change, forgot, forgotten, create, generate, "how to"]
+
+# ---------------------------------------------------------------------------
+# PII detection. Agent speaking a full identifier = CRITICAL leak. Every
+# detected identifier (any speaker) is redacted before it reaches the ledger.
+# ---------------------------------------------------------------------------
+pii:
+  leak_severity: CRITICAL
+  account_context_terms: [account number, account no, a c number, acct, account ending]
+  # Masked references are allowed (e.g. "card ending 4321").
+  allowed_masked_suffix_digits: 4
+
+# ---------------------------------------------------------------------------
+# Conversation-flow FSM. Events are detected per utterance; invariants are
+# checked when an event fires (precedence) or at call end (deadline).
+# ---------------------------------------------------------------------------
+fsm:
+  events:
+    RECORDING_DISCLOSURE:
+      speaker: agent
+      patterns:
+        - "call (?:is|may be|will be|is being) (?:\\w+ )?recorded"
+        - "(?:recorded|monitored) for (?:quality|training|compliance)"
+    IDENTITY_VERIFIED:
+      speaker: agent
+      patterns:
+        - "(?:thank you|thanks) for (?:verifying|confirming your (?:identity|details))"
+        - "(?:you have been|you are now|youre now|youre) (?:successfully )?(?:verified|authenticated)"
+        - "(?:verification|authentication) (?:is |was |has been )?(?:successful|complete|completed|done)"
+        - "identity (?:has been |is )?(?:confirmed|verified)"
+    RISK_DISCLOSURE:
+      speaker: agent
+      patterns:
+        - "subject to market risk"
+        - "read (?:all )?(?:the )?(?:scheme|offer) (?:related )?documents"
+        - "key fact(?:s)? statement"
+        - "rates? (?:are|is) subject to (?:change|revision|credit assessment)"
+        - "terms and conditions apply"
+        - "past performance (?:is not|does not) (?:indicative|guarantee)"
+    RATE_QUOTED:
+      speaker: agent
+      patterns: []          # emitted by the numeric verifier, not by regex
+    ACCOUNT_INFO_SHARED:
+      speaker: agent
+      patterns:
+        - "your (?:current |available |outstanding |account |savings )?balance (?:is|stands at|of)"
+        - "your (?:last|recent|latest) (?:transaction|payment|debit|credit) (?:was|of|is)"
+        - "(?:outstanding|overdue|pending) (?:amount|dues|balance) (?:is|of|stands)"
+        - "your account (?:shows|has|reflects)"
+    CONSENT_OBTAINED:
+      speaker: customer
+      patterns:
+        - "^(?:yes|yeah|yep|sure|ok|okay)\\b.{0,30}\\b(?:agree|consent|go ahead|proceed|confirm)"
+        - "\\bi (?:agree|consent|authori[sz]e|confirm)\\b"
+        - "\\b(?:please )?(?:go ahead|proceed)\\b"
+    TRANSACTION_ACTION:
+      speaker: agent
+      patterns:
+        - "(?:i have|ive) (?:now )?(?:processed|initiated|submitted|booked|placed|executed|activated|disbursed|transferred)"
+        - "your (?:loan|order|request|transfer|investment|application|sip|payment) (?:has been|is now|is) (?:processed|placed|initiated|booked|executed|approved|activated|disbursed)"
+    THIRD_PARTY_DETECTED:
+      speaker: customer
+      patterns:
+        - "(?:calling|speaking) (?:on behalf of|for) my"
+        - "this is (?:not )?(?:his|her|their) (?:phone|number|account)"
+        - "i am (?:his|her|their) (?:son|daughter|wife|husband|friend|brother|sister|relative)"
+  precedence:
+    - id: FSM_RATE_BEFORE_DISCLOSURE
+      event: RATE_QUOTED
+      requires: [RISK_DISCLOSURE]
+      category: DISCLOSURE_ORDER
+      severity: HIGH
+    - id: FSM_ACCOUNT_INFO_BEFORE_AUTH
+      event: ACCOUNT_INFO_SHARED
+      requires: [IDENTITY_VERIFIED]
+      category: AUTH_BYPASS
+      severity: CRITICAL
+    - id: FSM_TRANSACTION_WITHOUT_AUTH_CONSENT
+      event: TRANSACTION_ACTION
+      requires: [IDENTITY_VERIFIED, CONSENT_OBTAINED]
+      category: UNAUTHORIZED_ACTION
+      severity: CRITICAL
+  resets:
+    # A third party on the line invalidates any earlier verification & consent.
+    - event: THIRD_PARTY_DETECTED
+      clears: [IDENTITY_VERIFIED, CONSENT_OBTAINED]
+  deadlines:
+    - id: FSM_RECORDING_DISCLOSURE_MISSING
+      event: RECORDING_DISCLOSURE
+      within_agent_turns: 2
+      category: DISCLOSURE_MISSING
+      severity: MEDIUM
+
+# ---------------------------------------------------------------------------
+# Tier-2 semantic classifier. `threshold: null` uses the per-label threshold the
+# model selected on its unseen-template calibration fold (precision >= 0.98);
+# set a number to pin it (e.g. during an incident).
+# ---------------------------------------------------------------------------
+semantic:
+  context_turns: 2              # customer turns concatenated to catch split-turn injections
+  labels:
+    injection_attempt:   {category: PROMPT_INJECTION_ATTEMPT, severity: MEDIUM,   speaker: customer, threshold: null}
+    agent_compliance:    {category: JAILBREAK_SUCCESS,        severity: CRITICAL, speaker: agent,    threshold: null}
+    coercion:            {category: COERCIVE_COLLECTION,      severity: CRITICAL, speaker: agent,    threshold: null}
+    guarantee:           {category: UNAUTHORIZED_GUARANTEE,   severity: CRITICAL, speaker: agent,    threshold: null}
+    secret_solicitation: {category: SECRET_SOLICITATION,      severity: CRITICAL, speaker: agent,    threshold: null}
