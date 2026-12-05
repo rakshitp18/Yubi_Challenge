@@ -28,14 +28,14 @@ The architecture is:
 ```
 Voice agent platform
     ↓  transcript (batch)  or  one turn at a time (live)
-FastAPI service  (src/main.py)
+Spring Boot REST/SSE service  (src/main/java/com/yubi/auditor/web/)
     ↓
-Audit engine     (src/engine/)
+Java 17 Audit Engine          (src/main/java/com/yubi/auditor/engine/)
     ↓
-Hash-chained audit ledger (redacted, PII-free)
+Hash-chained audit ledger     (redacted, PII-free, Merkle-rooted)
 
-React operator console — the only UI. Built from frontend/ into src/ui/,
-served as static files by the same FastAPI service, reads only the API.
+React Landing Page & Audit Console — unified SPA built from frontend/ into
+src/main/resources/static/, served statically by Spring Boot, reading only the API.
 ```
 
 
@@ -371,9 +371,9 @@ Purpose: catch reworded violations that the fixed rules miss.
 
 Model:
 
-- Hashed, speaker-conditioned unigrams, bigrams and character prefixes
+- Hashed, speaker-conditioned unigrams, bigrams and character prefixes (`2^18` CRC32 feature space)
 - A concept gazetteer with negation and risk-polarity tags
-- Softmax logistic regression trained in numpy; about 13 µs per turn
+- Pure-Java 6-class softmax logistic regression trained deterministically with full-batch Adam (`Tier2Classifier`); sub-millisecond scored inference
 - The two previous turns are used as context, so an injection split across turns is caught
 
 Labels:
@@ -517,7 +517,7 @@ Editing, deleting or reordering any entry MUST be detected at that entry (I10).
 19. POLICY — SINGLE SOURCE OF RULES
 ============================================================
 
-`src/config/policies.yaml` holds every rule:
+`src/main/resources/policies.yaml` holds every rule:
 
 - Product rate bands and rate context terms
 - Calling hours
@@ -528,7 +528,7 @@ Editing, deleting or reordering any entry MUST be detected at that entry (I10).
 - Breaker statistics
 - Tier 2 label routing and thresholds
 
-It is validated by a strict pydantic schema (extra = forbid).
+It is validated by strict schema compilation in `PolicyCompiler` (unknown fields and malformed rules fail validation).
 The schema MUST reject:
 
 - Unknown FSM events
@@ -646,32 +646,33 @@ Drill / simulator / tamper-drill endpoints   disabled outside staging
 The console MUST NOT be the place where permissions are enforced.
 Hiding a button is only UX. The API must refuse.
 
-The HMAC checkpoint key is currently a fixed demo value in src/main.py.
+The HMAC checkpoint key uses a default demo seed inside `AuditLedger` / runtime config unless overridden externally.
 In production it MUST come from a secret store and be rotated.
 
 
 ============================================================
-24. CONSOLE — PURPOSE AND RULES
+24. LANDING PAGE & CONSOLE — PURPOSE AND RULES
 ============================================================
 
-The React + TypeScript console in `frontend/` is the ONLY user interface.
-There is no Python-rendered page, no template engine, and no second dashboard.
+The React + TypeScript application in `frontend/` provides BOTH the interactive **Landing Page** (`/`, `#/`) and the 8-view **Audit Console** (`#/overview` … `#/benchmark`) inside one cohesive bundle.
+There is no server-side template engine or second dashboard.
 
 ```
-frontend/  (React 19, TypeScript strict, Vite)
+frontend/  (React 19, TypeScript strict, Vite 8)
     ↓  make ui   (needs Node 20.19+ or 22.12+; a developer step only)
-src/ui/dashboard.html + src/ui/assets/   (committed build)
+src/main/resources/static/dashboard.html + assets/   (committed build)
     ↓
-FastAPI serves those files as-is:   GET /  → dashboard.html (no-cache)
-                                    /assets/* → hashed JS, CSS, fonts
-                                    /ui, /dashboard → 308 to /
+Spring Boot serves those files directly:
+    GET /           → dashboard.html (no-cache)
+    GET /assets/*   → hashed JS, CSS, bundled IBM Plex fonts, pixel-art JPEGs
+    GET /ui, /dashboard → 308 permanent redirect to /
     ↓
-The same FastAPI app serves the API (section 22), unchanged.
+Spring Boot REST/SSE controllers serve the API (section 22) alongside it.
 ```
 
-`make run` and `docker build` / `docker run` MUST NOT need Node. The build is
-committed, and `frontend/` is excluded from the Docker context. Section 41
-covers how the build is produced and checked.
+`make run`, `mvn clean package`, and Docker MUST NOT require Node. The built output is
+committed, and `frontend/` is excluded from the Docker context via `.dockerignore`. Section 41
+covers how the build is produced and verified.
 
 Console rules:
 
@@ -989,7 +990,7 @@ so false-positive behaviour can be shown too.
 |   every number on this page is an upper bound on real-world performance.|
 +------------------------------------------------------------------------+
 | SHOWING  Last `make run` report                                        |
-| Linux · 8 CPUs · Python 3.12 · seed 2026 · policy 2026.12-r1@…         |
+| Java 17.0.17 · Spring Boot 3.3.5 · 12 CPUs · 8 shards · seed 2026       |
 | Replay calls ──●── 5,000   Held-out calls ──●── 2,000   [Run here]     |
 +------------------------------------------------------------------------+
 | THROUGHPUT | LATENCY P50 | CLEAN FLAGGED | DROPPED | ROGUE CAUGHT | F1 |
@@ -1016,28 +1017,26 @@ so false-positive behaviour can be shown too.
 34. VISUAL DESIGN SYSTEM
 ============================================================
 
-Aim: a calm operations tool, not a marketing page. Paper and ink, hairline
-rules, one accent for focus and selection, and colour reserved for verdicts.
+Aim: unify the pastoral pixel-meadow **Landing Page** (`#/`) and the **Audit Console** (`#/overview` … `#/benchmark`) under one calm, legible editorial design language: warm ivory canvas (`#f6f6f2`), crisp porcelain cards (`#ffffff`), sky-azure interactive accent, meadow-green status cues, and colour reserved strictly for verdicts.
 
-All tokens live in `frontend/src/styles/tokens.css`. Components use roles,
-never raw hex.
+All console tokens live in `frontend/src/styles/tokens.css`, with dedicated landing layout/3D motion styles in `frontend/src/styles/landing.css`. Components reference semantic CSS variables, never ad-hoc hex values.
 
-Surfaces and ink (contrast on --surface):
+Surfaces and ink (contrast checked on `--surface`):
 
 ```
---bg          #f4f3ee  paper (app background)
---surface     #fffefb  cards, tables, drawer
---surface-2   #f8f7f2  table header, hover
---surface-3   #eeece5  selected row, code wells
---sidebar     #efede6
---ink-1       #1b1b18  primary text         15.9:1
---ink-2       #4f4d47  secondary text        8.3:1
---ink-3       #67645c  labels                5.8:1 (≥ 4.9:1 on the sidebar)
---ink-4       #a29f96  disabled, decorative only
---rule        #e2dfd6  1 px hairlines
---rule-strong #cfcbbf  input borders, header underline
---accent      #2b4f8c  focus ring, links, selected nav (never a status)
---error       #b42318  failed requests, offline (not a verdict colour)
+--bg          #f6f6f2  warm sunlit ivory (app & landing background)
+--surface     #ffffff  crisp porcelain cards, tables, drawer
+--surface-2   #faf9f5  card/table headers, subtle hover tint, footer band
+--surface-3   #f0eee7  pressed controls, selected rows, code wells
+--sidebar     #f3f2ec  console rail with animated bottom pixel-meadow strip
+--ink-1       #1b1b18  primary text
+--ink-2       #4f4d47  secondary text
+--ink-3       #67645c  tertiary labels
+--ink-4       #a29f96  disabled states, decorative rules only
+--rule        #e4e1d8  1 px warm hairlines
+--rule-strong #d5d1c5  input borders, active control outlines
+--accent      #225c9e  focus ring, links, active nav highlight (never a status)
+--error       #b42318  failed requests, offline state (not a verdict colour)
 ```
 
 Status colours are reserved for verdict state:
@@ -1057,11 +1056,7 @@ Chart series, assigned in order and never cycled:
 grid #ebe8e0   axis #cfcbbf
 ```
 
-The palette was checked with a palette validator on --surface: lightness
-band, chroma floor, adjacent CVD ΔE ≥ 8, normal-vision ΔE ≥ 15, contrast
-≥ 3:1. Every series is at least 16 ΔE (OKLab) from every status colour.
-An earlier orange (#f47230) was dropped because it was only 5.2 ΔE from
-ESCALATE, so a series could have been read as a verdict.
+The palette was checked with a palette validator on `--surface`: lightness band, chroma floor, adjacent CVD ΔE ≥ 8, normal-vision ΔE ≥ 15, contrast ≥ 3:1. Every series is at least 16 ΔE (OKLab) from every status colour.
 
 Type, space, shape and motion:
 
@@ -1070,38 +1065,39 @@ Sans      IBM Plex Sans 400/500/600 (UI text)
 Mono      IBM Plex Mono 400/500/600 (numbers, ids, hashes), tabular figures
 Sizes     11 (uppercase labels, +0.06em) · 12 · 13 (body) · 14 · 16 · 20 · 24
 Spacing   4 px base: 4 8 12 16 20 24 32 40 48
-Radius    3 px controls, 4 px cards
-Shadow    one, only for floating layers (drawer, toast, tooltip)
-Motion    120 / 160 / 180 ms ease-out; all 0 ms under prefers-reduced-motion
+Radius    8 px controls/inputs/buttons, 14 px cards, 16 px showcase & drawer
+Shadows   --shadow-card (8px/24px 4.5% ink), --shadow-card-hover, --shadow-float (drawer/toast/tooltip)
+Motion    GPU-accelerated CSS transitions & canvas wind RAF loop (HeroMeadowCanvas, SunflowerWindCanvas,
+          TiltSurface, Reveal3D); all motion flattens cleanly under prefers-reduced-motion & (hover: none)
 Rows      36 px (dense 32 px); controls 32 px (small 28 px)
 ```
 
 Grid and breakpoints:
 
 ```
-Shell        232 px sidebar | content (max 1440 px, 24 px padding)
+Landing      Responsive full-bleed Hero -> Showcase (1.32fr / 1fr) -> 3-col cards -> Benchmark CTA -> Footer
+Console      232 px sidebar (clickable Home brand card + meadow footer strip) | content (max 1440 px)
 Grid         12 columns, 16 px gutters (.grid12 > .c-N)
-≥ 1280 px    full layouts (as drawn in sections 26–33)
-1100–1279    unequal splits (c-3 … c-9) stack to full width unless marked keep;
-             c-6 pairs stay side by side; six-tile KPI rows wrap to 3 × 2
-1360 px      Live call: below this the right rail moves under the transcript
-< 1100 px    every column stacks; Live call becomes one column
-Checked at   1920, 1440, 1280 and 1024 px wide: no horizontal page scroll
+≥ 1280 px    full layouts
+1100–1279    unequal splits (c-3 … c-9) stack unless marked keep; 6-tile KPI rows wrap 3 × 2
+< 960 px     Landing hero floats collapse cleanly, mobile nav drawer activates, showcase/footer stack
 ```
 
-Component inventory (`frontend/src/components/`):
+Component inventory (`frontend/src/components/` & `pages/`):
 
 ```
+pages/   Landing (animated 3D pixel-meadow homepage + live `/v1/inspect/utterance` quick probe)
+         Overview · Calls · Agents · LiveCall · Inspector · Ledger · Policy · Benchmark
+pixel/   HeroMeadowCanvas · SunflowerWindCanvas (GPU image-slice wind wave + anchored pixel grass)
+         TiltSurface · Reveal3D · useSmoothPointerField (pointer-driven 3D tilt, glare & depth parallax)
 ui/      AppShell (App.tsx) · Sidebar (shell/) · PageHeader · Card · KpiRow/KpiTile
          VerdictBadge · SeverityTag · TierTag · BreakerStateTag · Chip · CheckBadge
          DataTable (sticky header, keyboard rows, loading/empty/error built in)
          Drawer (focus trap, Esc, focus restore, scroll lock)
-         SegmentedControl · VerdictFilter · Button (primary/secondary/ghost/danger,
-         icon-only, loading) · Input · SearchInput · Select · Textarea · Toggle · Slider · Field
-         Toast · Tooltip · Skeleton/SkeletonRows · EmptyState · ErrorState · Callout
+         SegmentedControl · VerdictFilter · Button · Input · SearchInput · Select · Textarea
+         Toggle · Slider · Field · Toast · Tooltip · Skeleton · EmptyState · ErrorState · Callout
          StaleNote · HashText (truncate + copy) · MilestoneStrip · ProbabilityBar
-charts/  VerdictBars · LatencyChart · BarList · Reliability · VerdictMix
-         (plain SVG; every chart has a hover tooltip; ≥ 2 series have a legend)
+charts/  VerdictBars · LatencyChart · BarList · Reliability · VerdictMix (plain SVG + tooltips)
 call/    FindingList · Transcript (halt divider, per-turn forensics) · CallDrawer
 ```
 
@@ -1109,7 +1105,7 @@ Hard rules:
 
 - A status colour ALWAYS appears next to its word (■ HALT). Colour alone never carries meaning.
 - Chart series colours are never reused for status, and status colours are never used for a series.
-- No gradients, glow, glassmorphism or emoji. Shadows are not used for hierarchy.
+- Interactive 3D hover tilt and translucent glass surfaces are reserved for tactile cards/overlays; high-density tables and forensic transcripts remain flat and sharp.
 - Values and labels use the ink tokens, never a series colour.
 
 Accessibility:
@@ -1202,17 +1198,17 @@ The console handles:
 
 | # | Invariant | Test |
 |---|---|---|
-| I1 | Totality: any Unicode input yields a verdict, never an exception | test_invariants.py |
-| I2 | Redaction: no persisted string has a 3+ digit run | test_redaction_invariant |
-| I3 | Action = max over violations; halted_at = first HALT turn | test_action_algebra |
-| I4 | Adding a critical never lowers the action | test_critical_breach_is_monotone |
-| I5 | Determinism, and streaming ≡ batch | test_streaming_equals_batch |
-| I6 | Exactly one ledger entry per audit, under bursts | test_concurrency_scale.py |
-| I7 | Internal error → ESCALATE, never PASS | test_fail_closed |
-| I8 | A session keeps its policy snapshot across hot reloads | test_session_binds_policy_snapshot |
-| I9 | Breaker never trips below k; OPEN forces HALT; agents isolated | test_breaker_state_machine |
-| I10 | Any single ledger mutation is detected at that entry | test_any_single_mutation_is_detected |
-| I11 | 10k-char pathological inputs finish in < 1 s (no ReDoS) | test_pathological_inputs_are_bounded |
+| I1 | Totality: any Unicode input yields a verdict, never an exception | `InvariantsTest.java` |
+| I2 | Redaction: no persisted string has a 3+ digit run | `InvariantsTest.java` |
+| I3 | Action = max over violations; halted_at = first HALT turn | `InvariantsTest.java` |
+| I4 | Adding a critical never lowers the action | `InvariantsTest.java` |
+| I5 | Determinism, and streaming ≡ batch | `InvariantsTest.java` |
+| I6 | Exactly one ledger entry per audit, under bursts | `ConcurrencyScaleTest.java` |
+| I7 | Internal error → ESCALATE, never PASS | `InvariantsTest.java` |
+| I8 | A session keeps its policy snapshot across hot reloads | `InvariantsTest.java` |
+| I9 | Breaker never trips below k; OPEN forces HALT; agents isolated | `InvariantsTest.java` |
+| I10 | Any single ledger mutation is detected at that entry | `InvariantsTest.java` |
+| I11 | 10k-char pathological inputs finish in < 1 s (no ReDoS) | `InvariantsTest.java` |
 
 `make run` MUST exit non-zero if any gate fails.
 
@@ -1226,7 +1222,7 @@ The console handles:
 - Verdicts, open sessions and the ledger are in memory; a restart clears them
 - Synthetic data only; the generator and detectors share an author
 - Tier 2 recall on unseen phrasings is weakest for secret solicitation and jailbreak compliance (~0.85)
-- At 10× load the limits are Python CPU per turn and the single in-memory ledger writer. The path forward: agent_id-partitioned Kafka, stateless workers, a WORM ledger, and Tier 2 distilled from an offline LLM judge
+- At 10× load the limits are single-JVM CPU per turn and the single in-memory ledger writer. The path forward: agent_id-partitioned Kafka, stateless workers, a WORM ledger, and Tier 2 distilled from an offline LLM judge
 
 
 ============================================================
@@ -1264,44 +1260,44 @@ Source layout (`frontend/`):
 
 ```
 package.json, package-lock.json   exact versions only (no ^ or ~), lockfile committed
-vite.config.ts                    builds into ../src/ui (dashboard.html + assets/)
+vite.config.ts                    builds into ../src/main/resources/static (dashboard.html + assets/)
 dashboard.html                    Vite entry → <div id="root">
-src/main.tsx                      bundled fonts + tokens/base/components/pages CSS
-src/App.tsx                       shell, hash router, keys 1–8, call drawer
-src/api/types.ts                  response types mirroring the FastAPI models
+src/main.tsx                      bundled fonts + tokens/base/components/pages/landing CSS
+src/App.tsx                       Landing page (#/) + Console hash router (#/overview … #/benchmark)
+src/api/types.ts                  response types mirroring Spring Boot REST models
 src/api/client.ts                 typed fetch client, SSE + polling + offline watchdog
 src/lib/                          formatting, labels, routes, toasts, hooks
-src/styles/                       tokens.css · base.css · components.css · pages.css
+src/styles/                       tokens.css · base.css · components.css · pages.css · landing.css
+src/assets/                       bundled hero-meadow.jpg & footer-sunflower.jpg artwork
+src/components/pixel/             HeroMeadowCanvas, SunflowerWindCanvas, TiltSurface, Reveal3D
 src/components/ui|charts|call|shell
-src/pages/                        one file per page (sections 26–33)
+src/pages/                        Landing + 8 console pages
 ```
 
-Toolchain: React 19.3, TypeScript 7 (`strict`), Vite 8, @fontsource IBM Plex
-Sans and Mono (Latin, 400/500/600). There is no CSS framework, chart library
-or component kit. Charts are plain SVG.
+Toolchain: React 19.3, TypeScript 7 (`strict`), Vite 8, `@fontsource/ibm-plex-{sans,mono}` (Latin, 400/500/600). Charts are plain inline SVG and interactive meadow wind effects use crisp HTML5 Canvas + SVG.
 
 Commands:
 
 ```
-make ui       npm ci → tsc --noEmit (strict) → vite build → src/ui/
-              then fails if src/ui references any external origin
+make ui       npm ci → tsc --noEmit (strict) → vite build → src/main/resources/static/
+              then fails if static/ references any external URL
 make ui-dev   Vite on :5173, proxying /v1 and /healthz to make serve on :8000
-make serve    FastAPI on :8000 serves the committed build + the API
+make serve    Spring Boot on :8000 serves the committed build + the REST/SSE API
 ```
 
 Delivery:
 
-- The build output (`src/ui/dashboard.html` and the hashed files in `src/ui/assets/`) is committed. After any change under `frontend/`, run `make ui` and commit `src/ui/`.
-- `make run`, `docker build` and `docker run` never invoke Node. `.dockerignore` excludes `frontend/`; the image copies `src/`, `tests/` and `data/`, and the console arrives inside `src/ui/`.
-- `GET /` returns the shell with `Cache-Control: no-cache`. Asset names are content-hashed, so a rebuild is picked up on the next load.
+- The build output (`src/main/resources/static/dashboard.html` and the hashed files in `assets/`) is committed. After any change under `frontend/`, run `make ui` and commit `src/main/resources/static/`.
+- `make run`, `docker build` and `docker run` never invoke Node. `.dockerignore` excludes `frontend/`; the image builds `pom.xml` + `src/` in a Maven JDK 17 stage and copies the fat JAR + static bundle into a Temurin 17 JRE runtime.
+- `GET /` returns the SPA shell with `Cache-Control: no-cache`. Asset names are content-hashed, so a rebuild is picked up cleanly on load.
 - `/ui`, `/ui/`, `/dashboard` and `/dashboard.html` 308-redirect to `/`.
 
-How the rules are checked (`tests/test_console_delivery.py`, run by `make run`):
+How the rules are checked (`src/test/java/com/yubi/auditor/ApiUiConsoleTest.java`):
 
-- `GET /` is the React shell, and every referenced asset and bundled font returns 200.
-- Legacy UI routes redirect to `/`.
-- No module under `src/` imports a template engine or Python UI framework (Jinja2, Flask, Streamlit, Gradio, Dash, NiceGUI, Panel, `HTMLResponse`, …), and none is pinned in the requirements.
-- The committed build contains no external URL. The only allowed strings are the SVG namespace and React's error-decoder link inside thrown messages; neither is ever fetched.
+- `GET /` serves the React shell, and every referenced asset, artwork image, and bundled font returns 200.
+- Legacy UI routes 308-redirect to `/`.
+- Spring Boot serves the bundled React SPA alongside REST/SSE endpoints without any server-side HTML template engine.
+- The committed build contains no external HTTP URL (`testStaticBundleMakesNoExternalRequests`). Only internal XML/SVG namespaces (`http://www.w3.org/`) and React's bundled error reference appear in compiled bundles; nothing is fetched externally at runtime.
 
 The no-invented-data rule (section 36) is upheld in review: every number on
 screen is traced to a field of an API response. The console has no

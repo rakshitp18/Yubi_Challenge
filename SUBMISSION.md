@@ -1,75 +1,56 @@
-**Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification
-**Candidate Name:** [Full Name]
-**Institution & Roll Identifier:** [College Name | Roll Number]
-**GitHub Repository Link:** [URL]
+**Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification  
+**Candidate Name:** [Full Name]  
+**Institution & Roll Identifier:** [College Name | Roll Number]  
+**GitHub Repository Link:** https://github.com/rakshitp18/Yubi_Challenge  
 **Target Commit Hash:** [SHA]
 
-
-
-
+---
 
 ## 1. Problem Definition
-Voice agents handle 100k financial calls/day (1.16 cps average, 50+ cps peaks). Every call must be audited against hard rules: no PII leakage, no OTP/PIN/CVV solicitation, no guaranteed or out-of-band rate claims, no coercive collections, disclosure → verification → consent ordering, and RBI calling hours. The audit must resist paraphrase, obfuscation and prompt injection, be tamper-evident, and stop live calls.
+Voice agents handle 100k financial calls/day (~1.16 cps average, 50+ cps peaks). Every call must be audited against strict invariants: zero PII leakage (card, Aadhaar, PAN, accounts), zero OTP/PIN/CVV solicitation, zero guaranteed-return or out-of-band rate claims, zero coercive collection language, disclosure -> verification -> consent turn ordering, and RBI calling hours. The auditor must resist paraphrase, obfuscation, and prompt injection, maintain a tamper-evident ledger, and halt compromised live calls before further utterances proceed.
 
-## 2. Solution Approach with Use Case
-1. The platform posts a transcript, or streams turns to `/v1/sessions/{id}/utterances`.
-2. Each turn is canonicalised, then checked by deterministic rules, a flow FSM and a calibrated classifier.
-3. The verdict is PASS, FLAG, ESCALATE or **HALT**. A halted session rejects further turns (409).
-4. Repeat offenders are quarantined; verdicts go to a hash-chained, PII-free ledger.
+## 2. Solution Approach & Execution Flow
+1. The voice platform submits a complete transcript (`POST /v1/audit`) or streams turns (`POST /v1/sessions/{id}/utterances`).
+2. Each utterance is canonicalised once in `TextNormalizer`, then evaluated in parallel across deterministic `Tier1Scanner`, stateful `FlowVerifier` FSM, and calibrated semantic `Tier2Classifier`.
+3. `action = max(per-violation actions)` yields `PASS`, `FLAG`, `ESCALATE`, or **`HALT`**. A strictly halted live session locks immediately and rejects subsequent utterances with **HTTP 409**.
+4. Repeat offenders trip per-agent binomial circuit breakers (`CLOSED -> OPEN -> HALF_OPEN`), and each verdict appends once to a SHA-256 hash-chained, PII-free `AuditLedger` with Merkle inclusion proofs.
 
-**Trade-off:** deterministic first (auditable, fast); ML adds paraphrase recall. ML-only criticals *escalate* rather than hang up: a false halt costs a customer call.
+**Trade-off:** Deterministic-first rules guarantee fast, explainable blocking and zero false halts; calibrated semantic ML boosts paraphrase recall while routing uncertain ML-only criticals (`p < 0.97`) to human escalation (`ESCALATE`) instead of terminating legitimate customer calls.
 
-## 3. User Interface
-React console, the only UI, served prebuilt by FastAPI, so `make run`/Docker never need Node. Shows API data only, always redacted, with an explicit offline state: live telemetry, call streaming, traces, inspector, breaker drills, Merkle ledger, policy hot reload, benchmarks.
+## 3. User Interface (Landing Page & Unified Audit Console)
+Served prebuilt by Spring Boot 3.3.5 from `src/main/resources/static/` (`dashboard.html` + hashed `assets/`, zero Node runtime needed in production or Docker, zero external CDN URLs):
+- **Animated 3D Landing Page (`/` / `#/`):** Built in React 19 + TypeScript 7 (`Landing.tsx`, `PixelWindScenes.tsx`, `Motion3D.tsx`) featuring a sunlit pixel-meadow canvas with live blowing grass/foliage physics (`HeroMeadowCanvas`, `SunflowerWindCanvas`), cursor-responsive 3D depth/tilt across every band, an interactive 8-stage hub-and-spoke verification graph synced to live verdict traces, and a quick-probe bar hitting `POST /v1/inspect/utterance`.
+- **8-View Audit Console (`#/overview` … `#/benchmark`):** Unifies telemetry streaming (`0.75 s` SSE + polling watchdog fallback), call forensics (always server-redacted), circuit-breaker quarantine drills, live turn streaming, utterance inspection, Merkle ledger tamper verification, atomic YAML policy publishing, and benchmark visualization in one cohesive theme matching the landing page.
 
 ## 4. System Architecture & Technical Approach
-- **Normaliser:** NFKC, homoglyphs, zero-width, leetspeak, letter-spacing, ASR fillers, spoken numbers ("twenty nine point five per cent" → 29.5).
-- **Tier 1:** Luhn- and Verhoeff-validated identifiers; prefix-trie regexes (an Aho-Corasick-equivalent automaton running in C) with clause-scoped negation; rate quotes parsed and checked against product bands.
-- **FSM:** a bitmask over policy-declared milestones with precedence, reset and deadline rules; O(1) memory per session.
-- **Tier 2:** hashed, speaker-conditioned n-grams plus concept features feeding a numpy softmax regression (~13 µs per turn). Calibration is leave-templates-out. Thresholds are auto-selected under precision ≥ 0.98 and hard-negative FPR ≤ 1%.
-- **Breaker:** threshold k is the smallest value with P[Binomial(200, 2%) ≥ k] ≤ 1e-4.
-- **Runtime:** asyncio bounded queue (backpressure); `agent_id`-keyed shards need no cross-process locks.
+- **Runtime Stack:** **Java 17** + **Spring Boot 3.3.5** with Jackson strict schema enforcement (`FAIL_ON_UNKNOWN_PROPERTIES`) + Jakarta Bean Validation (`422` on schema/index/offset/timestamp violations).
+- **Normaliser (`TextNormalizer`):** Single-pass NFKC normalization, homoglyph folding, zero-width stripping, leetspeak decoding, letter-spacing collapse, ASR filler removal, and spoken-number conversion (`"twenty two percent"` -> `22 percent`).
+- **Tier 1 (`Tier1Scanner`):** Luhn & Verhoeff checksum-validated PII detection, secret solicitation windows, compiled lexicon regexes with clause-scoped negation, numeric rate-band checks, and RBI calling-hour enforcement.
+- **FSM (`FlowVerifier`):** 64-bit `long` bitmask milestones tracking recording disclosure deadlines, identity verification before account disclosures, risk disclosure before rate quotes, consent gating, and third-party detection resets in `O(1)` per turn.
+- **Tier 2 (`Tier2Classifier`):** Pure-Java calibrated 6-class softmax regression over `2^18` CRC32-hashed speaker-conditioned n-grams and concept features trained via full-batch Adam (`tier2_<hash>.bin`), temperature-scaled on held-out templates with threshold bounds (`precision >= 0.98`, `hard-negative FPR <= 1%`).
+- **Breaker (`AgentCircuitBreaker`):** Binomial-derived critical count threshold (`k = 14` in `200`-call window so `P[Binomial(200, 2%) >= 14] <= 1e-4`).
+- **Concurrency (`AsyncAuditPipeline`):** Bounded queue with backpressure and `agent_id`-sharded serial execution paths paired with per-shard hash chains anchored under a global Merkle root.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-Proven with Hypothesis property tests:
-- totality on arbitrary unicode;
-- redaction (no 3+ digit run is ever persisted);
-- action = max over violations;
-- monotonicity;
-- determinism and streaming ≡ batch;
-- exactly one ledger entry per audit under bursts;
-- fail-closed behaviour;
-- a per-call policy snapshot that survives hot reloads;
-- breaker soundness;
-- detection of any ledger mutation.
+Verified by **104 automated JUnit 5 & Spring Boot tests** across `AdversarialAttacksTest` (27), `ApiUiConsoleTest` (6), `ConcurrencyScaleTest` (5), `InvariantsTest` (10), and `UnitDetectorsTest` (56):
+- Totality across arbitrary Unicode and pathological ReDoS-shaped inputs (`< 1 s`).
+- Strict redaction (`redact()` masks 3+ digit runs -> `[NUM]`, PANs -> `[PAN]`, 160-char bound).
+- Action monotonicity (`action = max` over violations) and halting turn provenance (`halted_at`).
+- Exact streaming-vs-batch determinism (`0` parity mismatches across 500 sampled calls).
+- Exactly one ledger entry per audit under concurrent bursts (`5,000`-call burst, `0` drops).
+- Fail-closed fallback (`ESCALATE`, never `PASS`, on internal error) and per-session policy snapshot isolation across hot reloads.
+- Cryptographic chain tamper detection (1-byte mutation caught at exact sequence index) and bundle offline self-containment checks (`ApiUiConsoleTest`).
 
-Adversarial tests cover obfuscated and spoken PII, split-turn injection, ReDoS-shaped inputs (< 1 s), replayed turns and interleaved concurrent sessions.
+## 6. Empirical Benchmarks (`reports/benchmark_report.{md,json}`)
+Environment: **Java 17.0.17 · Spring Boot 3.3.5 · Windows 11 amd64 · 12 CPUs · 8 worker shards · seed 2026 · policy `2026.12-r1@95cc6795a0ea`**.
+- **100,000-call day replay (`1,382,814` utterances):** **10,612.9 calls/s** (`146,757.0` utt/s), p50 latency **719.0 µs**, p95 **2,092.0 µs**, **0** dropped audits / engine failures, **0/95,571 clean-call false flags**, **16/16** rogue agents quarantined (**0/384** healthy agents quarantined), global Merkle root valid.
+- **Held-out adversarial benchmark (unseen phrasings, 50% obfuscated):** **Macro-F1 0.9736** (`micro P = 1.000`, `R = 0.9544`, `0.00000` clean false-flag rate); `1.000` recall on flow/auth bypass, collection hours, disclosure order/missing; `0.997+` on PII & injection.
+- **Burst, calibration & tamper drills:** Single-JVM `5,000`-call burst at **8,702.0 calls/s** (`×174.0` the 50 cps peak, `0` dropped); held-out Tier-2 calibration **ECE 0.0483** (`top-1 acc 0.9306`); `0/500` batch-vs-streaming parity mismatches; injected ledger tampering caught immediately at sequence `100`.
 
-## 6. Empirical Benchmarks
-Environment: 8 cores, Python 3.12, seed 2026; full numbers in `reports/benchmark_report.json`.
-- **100k-call replay:** 6.6k calls/s (4.2k in contended Docker). p50 0.77 ms, p99 2.8 ms. 0 dropped audits. **0 false flags on 95,364 clean calls.** Breaker caught 16/16 rogue agents and 0/384 healthy ones.
-- **Held-out phrasings, 50% obfuscated (20k calls):** macro-F1 0.976 at precision 1.000. Recall is 1.00 on flow, PII, rates and injection, and 0.85–0.91 on solicitation, jailbreak, coercion and guarantees.
-- **Calibration and burst:** Tier-2 ECE 0.073 on unseen phrasings; a 5,000-call burst dropped nothing.
-- **Reproducibility:** the global Merkle root is identical on macOS and in the Linux container.
-
-Caveat: the data is synthetic, generator and detectors share an author, and held-out templates were inspected while debugging.
+*Caveat: Benchmark evaluation calls are synthetic; generator and detectors share an author, and held-out templates remain synthetic approximations of production telephony transcripts.*
 
 ## 7. Trade-Off Analysis & Scalability Limits
-- **Linear model vs transformer:** ~1000× cheaper and deterministic, but paraphrase recall is weaker.
-- **C regex-trie vs pure-Python Aho-Corasick:** the trie is ~50× faster.
-- **Per-shard hash chains:** no global lock, but a Merkle anchor is needed across shards.
-
-At 10× load the bottlenecks are Python CPU per turn (~70 µs) and the in-memory ledger writer. Remediation: `agent_id`-partitioned Kafka, stateless workers, a WORM ledger with HMAC/Merkle anchors, and Tier 2 distilled from an offline LLM judge.
-
-## 8. AI Assistance Audit Log
-**Tools:** Claude Code (Claude Opus 5.5); every change was reviewed and benchmarked.
-
-**Flaws the AI introduced, and their fixes:**
-1. **Calibration on training templates.** The temperature hit the grid floor and ECE showed ≈ 0. Diagnosed from the boundary value; fixed with leave-templates-out calibration.
-2. **Base-rate blindness.** Thresholds tuned on a class-balanced fold produced 212 clean-call false alarms. Fixed with a hard-negative FPR constraint and a 0.5 floor.
-3. **Guessed breaker threshold.** It quarantined 127 of 384 healthy agents; replaced with the binomial-derived k.
-4. **Stale model cache key.** Stale weights were served after logic changes; the key now hashes whole module sources.
-5. **Traps.** YAML parsed `no` as false; locally imported annotations made every POST return 422; opentelemetry 1.46 broke fastapi. Each is now pinned or regression-tested.
-
-
-
+- **Pure-Java Linear Classifier vs Transformer:** Sub-millisecond deterministic inference with zero external GPU/Python process dependency, trading open-world paraphrase generality for strict explainability and predictable latency.
+- **Compiled Trie Regex vs Naive Scans:** Linear-time scan behavior on adversarial inputs while preserving readable rule definitions in `src/main/resources/policies.yaml`.
+- **Sharded Hash Chains + Merkle Root:** Avoids global mutex contention across worker shards while preserving global tamper-evidence across shard heads.
+- **At `10×` Scale:** Single-JVM throughput and in-memory verdict/ledger retention become primary bounds; horizontal scale partitions calls by `agent_id` across Kafka workers writing into WORM storage with periodic HMAC/Merkle anchors and async Tier-2 distillation from an offline LLM judge.

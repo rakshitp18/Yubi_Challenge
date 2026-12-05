@@ -69,14 +69,19 @@ flowchart LR
 | `GET /v1/breakers` · `POST /v1/simulate` · `POST /v1/benchmark/run` | breaker state, synthetic traffic, in-app benchmark |
 | `GET /docs` · `GET /openapi.json` | SpringDoc Swagger UI and OpenAPI 3 specification |
 
-## Console (`make serve`, then open <http://localhost:8000>)
+## Web UI & Audit Console (`make serve`, then open <http://localhost:8000>)
 
-The React + TypeScript console in `frontend/` is built with Vite into `src/main/resources/static/` (`dashboard.html` plus hashed JS, CSS, and bundled IBM Plex fonts in `assets/`). Spring Boot serves those files directly alongside the JSON/SSE API with zero Node runtime requirement. Legacy routes (`/ui`, `/dashboard`) permanently redirect (`308`) to `/`.
+The unified React 19 + TypeScript 7 frontend in `frontend/` is prebuilt with Vite into `src/main/resources/static/` (`dashboard.html` plus content-hashed JS, CSS, bundled `@fontsource` IBM Plex fonts, and pixel-art assets in `assets/`). Spring Boot serves the full bundle alongside the REST/SSE API with zero Node runtime dependencies and zero external CDN requests; legacy routes (`/ui`, `/dashboard`) permanently redirect (`308`) to `/`.
+
+- **Landing Page (`/`, `#/`)**: Pastoral pixel-art hero with GPU-accelerated canvas wind animation (`HeroMeadowCanvas`, `SunflowerWindCanvas`), cursor-responsive 3D tilt/parallax cards (`Motion3D`), an interactive 8-stage radial verification topology synced to live trace cards, and an embedded quick utterance probe wired directly to `POST /v1/inspect/utterance`.
+- **Audit Console (`#/overview` … `#/benchmark`)**: Shares the warm sunlit ivory, porcelain card, and pixel-meadow design theme across all 8 operational views (`Overview`, `Calls`, `Agents`, `Live call`, `Inspector`, `Ledger`, `Policy`, `Benchmark`), with a clickable Sidebar brand card linking back to `/`.
 
 ## Layout
 
 ```
 pom.xml                                  Maven build (Spring Boot 3.3.5, Java 17, SpringDoc OpenAPI)
+Makefile · Dockerfile                    One-command verification, offline Docker image build, local server
+DESIGN.md · SUBMISSION.md                Architecture/UI specification and submission summary
 src/main/resources/application.yml       Spring Boot & OpenAPI configuration
 src/main/resources/policies.yaml         Declarative policy rules & FSM configuration
 src/main/resources/static/               Committed React production bundle (dashboard.html + assets/)
@@ -90,8 +95,14 @@ src/main/java/com/yubi/auditor/
   simulator/                             Identifiers, PhraseBank, CallGenerator, BenchmarkRunner
   service/                               TelemetryTracker, ConsoleService, AuditorRuntime
   web/                                   AuditorController, ConsoleController, ApiExceptionHandler
-src/test/java/com/yubi/auditor/          Unit, invariant, adversarial, concurrency, API/console tests
-frontend/                                React + TypeScript source of the console
+src/test/java/com/yubi/auditor/          Unit, invariant, adversarial, concurrency, API/console tests (104)
+frontend/src/
+  pages/Landing.tsx                      Animated 3D pixel-meadow landing page + live probe
+  pages/{Overview,Calls,Agents,...}.tsx  8-view Audit Console workspaces
+  components/pixel/                      HeroMeadowCanvas, SunflowerWindCanvas, Motion3D 3D primitives
+  components/{call,charts,shell,ui}/     Reusable UI library, SVG charts, call forensic drawer, Sidebar
+  styles/{tokens,base,components,pages,landing}.css
+  assets/                                Bundled hero-meadow.jpg & footer-sunflower.jpg artwork
 data/sample_calls.jsonl                  Sample labelled evaluation calls
 reports/                                 Benchmark reports (MD + JSON)
 ```
