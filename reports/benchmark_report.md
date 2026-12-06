@@ -7,12 +7,12 @@ Environment: Java 17.0.17 · Spring Boot 3.3.5 · Windows 11 amd64 · 12 CPUs ·
 | metric | value |
 |---|---|
 | calls audited | 100,000 (1,382,814 utterances) |
-| audit wall time (slowest shard) · end-to-end incl. generation | 9.422 s · 10.472 s |
-| throughput | 10612.9 calls/s · 146757.0 utt/s |
-| per-call audit latency p50 / p95 / p99 / p99.9 | 719.0 / 2092.0 / 26569.1 / 52756.2 µs |
+| audit wall time (slowest shard) · end-to-end incl. generation | 37.524 s · 38.724 s |
+| throughput | 2665.0 calls/s · 36851.6 utt/s |
+| per-call audit latency p50 / p95 / p99 / p99.9 | 1191.0 / 16049.1 / 43528.0 / 119678.9 µs |
 | dropped audits / engine failures | 0 / 0 |
-| ledger chains valid · global Merkle root | true · `24cbf76360a1c8cd…` |
-| peak heap per worker | 1161.1 MB |
+| ledger chains valid · global Merkle root | true · `cda681724eb4f0c9…` |
+| peak heap per worker | 790.5 MB |
 | clean-call false-flag rate | 0.00000 (0/95,571) |
 | circuit breaker: rogue agents quarantined | 16/16 (healthy quarantined: 0/384) |
 | actions | {PASS=93709, HALT=4893, ESCALATE=909, FLAG=489} |
@@ -38,7 +38,7 @@ Macro-F1 **0.9736** · micro P/R 1.0/0.9544 · clean-call false-flag rate 0.0000
 
 ## Burst, parity, calibration, tamper drill
 
-* Burst: 5,000 calls at once into a 256-slot queue → max depth 256, dropped 0, 8702.0 calls/s in ONE JVM (×174.0 the 50 cps peak).
+* Burst: 5,000 calls at once into a 256-slot queue → max depth 256, dropped 0, 2402.7 calls/s in ONE JVM (×48.1 the 50 cps peak).
 * Streaming vs batch parity: 0 mismatches / 500 calls.
 * Tier-2 on held-out phrasings: top-1 acc 0.9306, ECE 0.0483 (temperature 1.1).
 * Tamper drill: flipped entry 100 → detected=true at seq 100.
@@ -52,4 +52,4 @@ Macro-F1 **0.9736** · micro P/R 1.0/0.9544 · clean-call false-flag rate 0.0000
 | (0.8,0.9] | 229 | 0.853 | 0.869 |
 | (0.9,1.0] | 677 | 0.962 | 1.0 |
 
-Total benchmark runtime: 13.69 s
+Total benchmark runtime: 51.79 s

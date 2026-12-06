@@ -272,7 +272,7 @@ export function Landing({ data, conn }: { data: Overview | null; conn: Conn }) {
             <span className="lp-brand-dot">
               <BrandMark />
             </span>
-            <span>Voice Guard</span>
+            <span>Trust Line</span>
           </button>
 
           <div className="lp-nav-clusters">
@@ -344,7 +344,7 @@ export function Landing({ data, conn }: { data: Overview | null; conn: Conn }) {
               {live ? `Spring Boot Live · Policy ${policyId}` : `Java 17 & Spring Boot 3.3.5 · Policy ${policyId}`}
             </span>
             <h1 className="lp-hero-title">
-              Voice Guard lets you audit every AI call with proof
+              Trust Line lets you audit every AI call with proof
             </h1>
             <p className="lp-hero-sub">
               Start with declarative rules, then enforce flow invariants, calibrated ML, agent circuit breakers, and a tamper-evident Merkle ledger in real time.
@@ -386,7 +386,7 @@ export function Landing({ data, conn }: { data: Overview | null; conn: Conn }) {
       <section className="lp-section" id="platform">
         <Reveal3D className="lp-head-center">
           <h2 className="lp-h2">
-            Voice Guard is an invariant verification platform
+            Trust Line is an invariant verification platform
             <span className="lp-h2-muted">designed to keep autonomous voice agents safe</span>
           </h2>
         </Reveal3D>
@@ -447,7 +447,7 @@ export function Landing({ data, conn }: { data: Overview | null; conn: Conn }) {
                 <span className="lp-hub-emblem">
                   <BrandMark />
                 </span>
-                <span className="lp-hub-title">Voice Guard</span>
+                <span className="lp-hub-title">Trust Line</span>
               </div>
 
               {NODES.map((n) => {
@@ -616,7 +616,7 @@ export function Landing({ data, conn }: { data: Overview | null; conn: Conn }) {
                 type="text"
                 value={probeText}
                 onChange={(e) => setProbeText(e.target.value)}
-                placeholder="Ask Voice Guard to audit a phrase…"
+                placeholder="Ask Trust Line to audit a phrase…"
                 aria-label="Test an utterance against the live Spring Boot API"
               />
               <button
@@ -656,7 +656,7 @@ export function Landing({ data, conn }: { data: Overview | null; conn: Conn }) {
             Bring your voice transcripts into the auditor and verify every invariant live.
           </p>
           <button type="button" className="lp-btn-dark" onClick={() => go("overview")}>
-            Start in Voice Guard
+            Start in Trust Line
           </button>
         </Reveal3D>
       </section>
@@ -730,7 +730,7 @@ export function Landing({ data, conn }: { data: Overview | null; conn: Conn }) {
             </div>
             <div className="lp-sunflower-glass">
               <p className="lp-sunflower-copy">
-                Voice Guard is an invariant verification platform <span>designed to keep autonomous financial voice agents compliant.</span>
+                Trust Line is an invariant verification platform <span>designed to keep autonomous financial voice agents compliant.</span>
               </p>
               <button type="button" className="lp-btn-white" onClick={() => go("overview")}>
                 Open Console

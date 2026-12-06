@@ -1,10 +1,10 @@
-# YUBI VOICE GUARD — DESIGN SPECIFICATION
+# TRUST LINE — DESIGN SPECIFICATION
 
 Problem 4 — AI Voice Agent Safety & Invariant Verification
 
 ## 1. PURPOSE
 
-Yubi Voice Guard is an independent auditor for autonomous voice agents that
+Trust Line is an independent auditor for autonomous voice agents that
 make financial calls (loans, cards, deposits, investments).
 
 It checks every call, after the fact or live turn by turn, and it MUST strictly enforce:
@@ -692,7 +692,7 @@ Console rules:
 
 ```
 +--------------------------+------------------------------------------------+
-| ■ Voice Guard            |  Overview                  (● generating 20/s) |
+| ■ Trust Line             |  Overview                  (● generating 20/s) |
 |   YUBI · AGENT SAFETY    |  Live traffic and verdicts across every …      |
 |                          |  ──────────────────────────────────────────    |
 | MONITOR                  |                                                |
@@ -1288,11 +1288,11 @@ make serve    Spring Boot on :8000 serves the committed build + the REST/SSE API
 Delivery:
 
 - The build output (`src/main/resources/static/dashboard.html` and the hashed files in `assets/`) is committed. After any change under `frontend/`, run `make ui` and commit `src/main/resources/static/`.
-- `make run`, `docker build` and `docker run` never invoke Node. `.dockerignore` excludes `frontend/`; the image builds `pom.xml` + `src/` in a Maven JDK 17 stage and copies the fat JAR + static bundle into a Temurin 17 JRE runtime.
+- `make run`, `docker build` and `docker run` never invoke Node. `.dockerignore` excludes `frontend/`; the image builds `pom.xml` + `src/` + `tests/` in a Maven JDK 17 stage and copies the fat JAR + static bundle into a Temurin 17 JRE runtime.
 - `GET /` returns the SPA shell with `Cache-Control: no-cache`. Asset names are content-hashed, so a rebuild is picked up cleanly on load.
 - `/ui`, `/ui/`, `/dashboard` and `/dashboard.html` 308-redirect to `/`.
 
-How the rules are checked (`src/test/java/com/yubi/auditor/ApiUiConsoleTest.java`):
+How the rules are checked (`tests/com/yubi/auditor/ApiUiConsoleTest.java`):
 
 - `GET /` serves the React shell, and every referenced asset, artwork image, and bundled font returns 200.
 - Legacy UI routes 308-redirect to `/`.

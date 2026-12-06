@@ -5,3 +5,5 @@ reports
 frontend
 .idea
 *.iml
+
+docs

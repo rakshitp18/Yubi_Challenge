@@ -48,6 +48,7 @@
 
     <build>
         <finalName>yubi-voice-auditor</finalName>
+        <testSourceDirectory>${project.basedir}/tests</testSourceDirectory>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

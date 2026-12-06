@@ -7,6 +7,7 @@ WORKDIR /build
 COPY pom.xml .
 RUN mvn -B dependency:go-offline
 COPY src ./src
+COPY tests ./tests
 RUN mvn -B clean package
 
 # ---------------------------------------------------------------------------

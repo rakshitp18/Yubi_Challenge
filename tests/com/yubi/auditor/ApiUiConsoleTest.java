@@ -66,7 +66,7 @@ class ApiUiConsoleTest {
         String html = pageRes.getResponse().getContentAsString();
         assertTrue(pageRes.getResponse().getContentType().startsWith("text/html"));
         assertTrue(html.contains("<div id=\"root\"></div>"));
-        assertTrue(html.contains("<title>Yubi Voice Guard</title>"));
+        assertTrue(html.contains("<title>Trust Line</title>"));
         assertFalse(html.contains("/v1/"));
 
         Matcher m = Pattern.compile("(?:src|href)=\"(/assets/[^\"]+)\"").matcher(html);

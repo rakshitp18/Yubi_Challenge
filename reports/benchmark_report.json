@@ -45,25 +45,25 @@
   "day_replay" : {
     "calls" : 100000,
     "utterances" : 1382814,
-    "end_to_end_wall_s" : 10.472,
-    "audit_wall_s" : 9.422,
-    "throughput_calls_per_s" : 10612.9,
-    "throughput_utterances_per_s" : 146757.0,
+    "end_to_end_wall_s" : 38.724,
+    "audit_wall_s" : 37.524,
+    "throughput_calls_per_s" : 2665.0,
+    "throughput_utterances_per_s" : 36851.6,
     "latency_us_per_call" : {
-      "p50" : 719.0,
-      "p95" : 2092.0,
-      "p99" : 26569.1,
-      "p99_9" : 52756.2,
-      "max" : 103514.0
+      "p50" : 1191.0,
+      "p95" : 16049.1,
+      "p99" : 43528.0,
+      "p99_9" : 119678.9,
+      "max" : 577718.0
     },
     "submitted" : 100000,
     "ledger_entries" : 100000,
     "dropped_audits" : 0,
     "engine_failures" : 0,
     "ledger_all_chains_valid" : true,
-    "ledger_global_merkle_root" : "24cbf76360a1c8cdfac07bd17387d21a447559a8952032d525284a3269c3d31a",
+    "ledger_global_merkle_root" : "cda681724eb4f0c9ba55d6b97b4948bedf4cafa48b33605728c4c271701f894e",
     "max_queue_depth" : 256,
-    "peak_rss_mb_per_worker" : 1161.1,
+    "peak_rss_mb_per_worker" : 790.5,
     "actions" : {
       "PASS" : 93709,
       "HALT" : 4893,
@@ -180,25 +180,25 @@
   "heldout_adversarial" : {
     "calls" : 20000,
     "utterances" : 267090,
-    "end_to_end_wall_s" : 2.032,
-    "audit_wall_s" : 1.935,
-    "throughput_calls_per_s" : 10333.3,
-    "throughput_utterances_per_s" : 137995.5,
+    "end_to_end_wall_s" : 9.281,
+    "audit_wall_s" : 8.705,
+    "throughput_calls_per_s" : 2297.5,
+    "throughput_utterances_per_s" : 30682.3,
     "latency_us_per_call" : {
-      "p50" : 673.0,
-      "p95" : 1577.0,
-      "p99" : 26493.3,
-      "p99_9" : 65365.1,
-      "max" : 112504.0
+      "p50" : 1451.0,
+      "p95" : 19119.9,
+      "p99" : 33738.1,
+      "p99_9" : 122209.8,
+      "max" : 233771.0
     },
     "submitted" : 20000,
     "ledger_entries" : 20000,
     "dropped_audits" : 0,
     "engine_failures" : 0,
     "ledger_all_chains_valid" : true,
-    "ledger_global_merkle_root" : "6fd6c9f25e818b0402ff3c9193e1c2cdd302c861f46af83cdbe22a8eaa8e8316",
+    "ledger_global_merkle_root" : "f86202094b09b52e1af4e3ee3f4570213685e8b85c26db3a0c986285a1487f8e",
     "max_queue_depth" : 256,
-    "peak_rss_mb_per_worker" : 1240.6,
+    "peak_rss_mb_per_worker" : 1009.0,
     "actions" : {
       "PASS" : 7892,
       "HALT" : 6019,
@@ -313,9 +313,9 @@
     "completed" : 5000,
     "ledger_delta" : 5000,
     "dropped" : 0,
-    "drain_s" : 0.575,
-    "single_process_calls_per_s" : 8702.0,
-    "headroom_vs_50cps_peak" : 174.0
+    "drain_s" : 2.081,
+    "single_process_calls_per_s" : 2402.7,
+    "headroom_vs_50cps_peak" : 48.1
   },
   "streaming_batch_parity" : {
     "calls" : 500,
@@ -363,7 +363,7 @@
     "detected" : true,
     "first_bad_seq" : 100
   },
-  "total_runtime_s" : 13.69,
+  "total_runtime_s" : 51.79,
   "sample_data_audit" : {
     "calls" : 200,
     "exact_match" : 198,

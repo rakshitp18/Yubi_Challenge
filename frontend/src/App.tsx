@@ -45,7 +45,7 @@ export function App() {
 
   useEffect(() => {
     const cur = ROUTES.find((r) => r.id === route);
-    document.title = cur ? `${cur.title} · Yubi Voice Guard` : "Yubi Voice Guard";
+    document.title = cur ? `${cur.title} · Trust Line` : "Trust Line";
   }, [route]);
 
   const openCall = useCallback((id: string) => setCallId(id), []);

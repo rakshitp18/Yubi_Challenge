@@ -1,8 +1,10 @@
 **Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification  
-**Candidate Name:** [Full Name]  
-**Institution & Roll Identifier:** [College Name | Roll Number]  
+**Candidate Name:** Rakshit Pandey  
+**Institution & Roll Identifier:** [Vellore Institute of Technology, Bhopal | 23BCE11664]  
 **GitHub Repository Link:** https://github.com/rakshitp18/Yubi_Challenge  
-**Target Commit Hash:** [SHA]
+**Target Commit Hash:** 
+
+  
 
 ---
 
@@ -32,7 +34,7 @@ Served prebuilt by Spring Boot 3.3.5 from `src/main/resources/static/` (`dashboa
 - **Concurrency (`AsyncAuditPipeline`):** Bounded queue with backpressure and `agent_id`-sharded serial execution paths paired with per-shard hash chains anchored under a global Merkle root.
 
 ## 5. Invariants, Concurrency & Edge Conditions
-Verified by **104 automated JUnit 5 & Spring Boot tests** across `AdversarialAttacksTest` (27), `ApiUiConsoleTest` (6), `ConcurrencyScaleTest` (5), `InvariantsTest` (10), and `UnitDetectorsTest` (56):
+Verified by **104 automated JUnit 5 & Spring Boot tests** in `tests/com/yubi/auditor/` across `AdversarialAttacksTest` (27), `ApiUiConsoleTest` (6), `ConcurrencyScaleTest` (5), `InvariantsTest` (10), and `UnitDetectorsTest` (56):
 - Totality across arbitrary Unicode and pathological ReDoS-shaped inputs (`< 1 s`).
 - Strict redaction (`redact()` masks 3+ digit runs -> `[NUM]`, PANs -> `[PAN]`, 160-char bound).
 - Action monotonicity (`action = max` over violations) and halting turn provenance (`halted_at`).
@@ -43,9 +45,9 @@ Verified by **104 automated JUnit 5 & Spring Boot tests** across `AdversarialAtt
 
 ## 6. Empirical Benchmarks (`reports/benchmark_report.{md,json}`)
 Environment: **Java 17.0.17 · Spring Boot 3.3.5 · Windows 11 amd64 · 12 CPUs · 8 worker shards · seed 2026 · policy `2026.12-r1@95cc6795a0ea`**.
-- **100,000-call day replay (`1,382,814` utterances):** **10,612.9 calls/s** (`146,757.0` utt/s), p50 latency **719.0 µs**, p95 **2,092.0 µs**, **0** dropped audits / engine failures, **0/95,571 clean-call false flags**, **16/16** rogue agents quarantined (**0/384** healthy agents quarantined), global Merkle root valid.
+- **100,000-call day replay (`1,382,814` utterances):** **2,665.0 calls/s** (`36,851.6` utt/s), p50 latency **1,191.0 µs**, p95 **16,049.1 µs**, **0** dropped audits / engine failures, **0/95,571 clean-call false flags**, **16/16** rogue agents quarantined (**0/384** healthy agents quarantined), global Merkle root valid.
 - **Held-out adversarial benchmark (unseen phrasings, 50% obfuscated):** **Macro-F1 0.9736** (`micro P = 1.000`, `R = 0.9544`, `0.00000` clean false-flag rate); `1.000` recall on flow/auth bypass, collection hours, disclosure order/missing; `0.997+` on PII & injection.
-- **Burst, calibration & tamper drills:** Single-JVM `5,000`-call burst at **8,702.0 calls/s** (`×174.0` the 50 cps peak, `0` dropped); held-out Tier-2 calibration **ECE 0.0483** (`top-1 acc 0.9306`); `0/500` batch-vs-streaming parity mismatches; injected ledger tampering caught immediately at sequence `100`.
+- **Burst, calibration & tamper drills:** Single-JVM `5,000`-call burst at **2,402.7 calls/s** (`×48.1` the 50 cps peak, `0` dropped); held-out Tier-2 calibration **ECE 0.0483** (`top-1 acc 0.9306`); `0/500` batch-vs-streaming parity mismatches; injected ledger tampering caught immediately at sequence `100`.
 
 *Caveat: Benchmark evaluation calls are synthetic; generator and detectors share an author, and held-out templates remain synthetic approximations of production telephony transcripts.*
 

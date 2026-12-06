@@ -23,13 +23,13 @@ export function Sidebar({ route, data, conn, updatedAt }: { route: Route; data: 
         className="brand"
         onClick={() => go("home")}
         title="Return to landing page"
-        aria-label="Return to Voice Guard landing page"
+        aria-label="Return to Trust Line landing page"
       >
         <span className="brand-mark">
           <BrandMark />
         </span>
         <div className="brand-meta">
-          <div className="brand-name">Voice Guard</div>
+          <div className="brand-name">Trust Line</div>
           <div className="brand-sub">Yubi · agent safety</div>
         </div>
         <span className="brand-home-pill" aria-hidden="true">Home</span>
